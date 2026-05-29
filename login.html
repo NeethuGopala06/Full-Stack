@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Dashboard – Rail Guardian{% endblock %}
+{% block content %}
+
+<div class="page-header mt-3">
+  <h4><i class="fas fa-train me-2" style="color:#3b5bdb"></i>Railway Track Health Monitor</h4>
+  <p>Real-time vibration fault analysis · Random Forest ML · Accuracy: <strong style="color:#16a34a">{{ stats.accuracy }}%</strong></p>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="card-white d-flex align-items-center gap-3">
+      <div class="stat-icon ic-blue"><i class="fas fa-database"></i></div>
+      <div><div class="stat-val">{{ stats.total }}</div><div class="stat-lbl">Total Segments</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card-white d-flex align-items-center gap-3">
+      <div class="stat-icon ic-green"><i class="fas fa-check-circle"></i></div>
+      <div><div class="stat-val" style="color:#16a34a">{{ stats.good }}</div><div class="stat-lbl">Good Condition</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card-white d-flex align-items-center gap-3">
+      <div class="stat-icon ic-amber"><i class="fas fa-exclamation-circle"></i></div>
+      <div><div class="stat-val" style="color:#d97706">{{ stats.ok }}</div><div class="stat-lbl">OK – Monitor</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card-white d-flex align-items-center gap-3">
+      <div class="stat-icon ic-red"><i class="fas fa-times-circle"></i></div>
+      <div><div class="stat-val" style="color:#dc2626">{{ stats.danger }}</div><div class="stat-lbl">Danger</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-5">
+    <div class="card-white" style="height:300px">
+      <div class="section-title"><i class="fas fa-chart-pie me-1"></i>Condition Distribution</div>
+      <canvas id="condPie" style="max-height:230px"></canvas>
+    </div>
+  </div>
+  <div class="col-md-7">
+    <div class="card-white" style="height:300px">
+      <div class="section-title"><i class="fas fa-chart-bar me-1"></i>Fault Type Breakdown</div>
+      <canvas id="faultBar" style="max-height:230px"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card-white" style="border-left:4px solid #16a34a">
+      <div style="color:#16a34a;font-weight:700;margin-bottom:4px"><i class="fas fa-check-circle me-1"></i>GOOD</div>
+      <div style="font-size:0.8rem;color:#6b7280">Normal vibration readings. No maintenance required. Track is safe for operation.</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card-white" style="border-left:4px solid #d97706">
+      <div style="color:#d97706;font-weight:700;margin-bottom:4px"><i class="fas fa-exclamation-circle me-1"></i>OK – MONITOR</div>
+      <div style="font-size:0.8rem;color:#6b7280">Minor anomalies detected. Schedule inspection. Track can continue under watch.</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card-white" style="border-left:4px solid #dc2626">
+      <div style="color:#dc2626;font-weight:700;margin-bottom:4px"><i class="fas fa-times-circle me-1"></i>DANGER</div>
+      <div style="font-size:0.8rem;color:#6b7280">Critical faults detected. Immediate maintenance required.</div>
+    </div>
+  </div>
+</div>
+
+<div class="card-white">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="section-title mb-0"><i class="fas fa-list me-1"></i>Recent Track Readings</div>
+    <input type="text" id="srch" placeholder="🔍 Search..."
+      style="background:#f9fafb;border:1.5px solid #e5e7eb;border-radius:9px;padding:5px 12px;font-size:0.82rem;color:#111;width:200px;outline:none"/>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover" id="tbl">
+      <thead>
+        <tr><th>Track ID</th><th>Timestamp</th><th>Fault Type</th><th>X RMS</th><th>Y RMS</th><th>Z RMS</th><th>Condition</th></tr>
+      </thead>
+      <tbody>
+        {% for r in recent %}
+        <tr>
+          <td style="color:#6b7280">#{{ r.get('track_id', r.get('segment_id', 'N/A')) }}</td>
+          <td style="font-size:0.78rem">{{ r.timestamp }}</td>
+          <td>{{ r.fault_type }}</td>
+          <td>{{ r.get('x_rms', 'N/A') }}</td>
+          <td>{{ r.get('y_rms', 'N/A') }}</td>
+          <td>{{ r.get('z_rms', 'N/A') }}</td>
+          <td>
+            {% if r.condition == 'Good' %}<span class="badge-good"><i class="fas fa-check me-1"></i>Good</span>
+            {% elif r.condition == 'OK' %}<span class="badge-ok"><i class="fas fa-exclamation me-1"></i>OK</span>
+            {% else %}<span class="badge-danger"><i class="fas fa-times me-1"></i>Danger</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const condData  = {{ condition_counts|safe }};
+const faultData = {{ label_counts|safe }};
+const gc = '#f3f4f6';
+const tc = '#6b7280';
+
+new Chart(document.getElementById('condPie'),{
+  type:'doughnut',
+  data:{
+    labels:Object.keys(condData),
+    datasets:[{data:Object.values(condData),
+      backgroundColor:['#16a34a','#d97706','#dc2626'],
+      borderWidth:3, borderColor:'#ffffff'}]
+  },
+  options:{plugins:{legend:{position:'bottom',labels:{color:tc,font:{size:11},padding:12,boxWidth:12}}},cutout:'60%'}
+});
+
+new Chart(document.getElementById('faultBar'),{
+  type:'bar',
+  data:{
+    labels:Object.keys(faultData),
+    datasets:[{label:'Count',data:Object.values(faultData),
+      backgroundColor:['#16a34a','#dc2626','#d97706','#3b5bdb'],
+      borderRadius:6,borderSkipped:false}]
+  },
+  options:{
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{grid:{color:gc},ticks:{color:tc,font:{size:11}}},
+      y:{grid:{color:gc},ticks:{color:tc,font:{size:11}}}
+    }
+  }
+});
+
+document.getElementById('srch').addEventListener('input',function(){
+  const q=this.value.toLowerCase();
+  document.querySelectorAll('#tbl tbody tr').forEach(r=>{
+    r.style.display=r.textContent.toLowerCase().includes(q)?'':'none';
+  });
+});
+</script>
+{% endblock %}

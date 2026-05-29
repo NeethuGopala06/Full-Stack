@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% block title %}Assign Work{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h4><i class="fas fa-tasks me-2" style="color:var(--accent)"></i>Assign Maintenance Work</h4>
+  <p>Assign danger track repairs to workers with priority levels</p>
+</div>
+
+<div class="row g-4">
+  <div class="col-md-4">
+    <div class="card-dark">
+      <div class="section-title"><i class="fas fa-plus-circle me-1"></i>New Assignment</div>
+      <form method="POST">
+        <div class="mb-3">
+          <label class="form-label">Select Worker</label>
+          <select name="worker_id" class="form-select" required>
+            <option value="">-- Choose Worker --</option>
+            {% for wid,w in workers.items() %}
+            <option value="{{ wid }}">{{ w.name }} ({{ w.email }})</option>
+            {% endfor %}
+          </select>
+          {% if not workers %}<div style="font-size:.75rem;color:#f59e0b;margin-top:4px;"><i class="fas fa-exclamation-triangle me-1"></i>No workers yet. <a href="/admin/workers" style="color:#f59e0b;">Add workers first.</a></div>{% endif %}
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Select Danger Segment</label>
+          <select name="segment_id" class="form-select" required>
+            <option value="">-- Choose Segment --</option>
+            {% for t in tracks %}
+            <option value="{{ t.segment_id }}">{{ t.segment_id }} – {{ t.fault_type }}</option>
+            {% endfor %}
+          </select>
+          {% if not tracks %}<div style="font-size:.75rem;color:#22c55e;margin-top:4px;"><i class="fas fa-check-circle me-1"></i>No danger segments currently.</div>{% endif %}
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Priority</label>
+          <select name="priority" class="form-select">
+            <option value="Normal">Normal</option>
+            <option value="High">High</option>
+            <option value="Critical">Critical</option>
+          </select>
+        </div>
+        <div class="mb-4">
+          <label class="form-label">Note (optional)</label>
+          <textarea name="note" class="form-control" rows="2" placeholder="Any special instructions..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-accent w-100"><i class="fas fa-paper-plane me-2"></i>Assign Task</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-md-8">
+    <div class="card-dark">
+      <div class="section-title"><i class="fas fa-clipboard-list me-1"></i>All Assigned Tasks ({{ tasks|length }})</div>
+      <div class="table-responsive">
+        <table class="table table-borderless">
+          <thead><tr><th>Task ID</th><th>Worker</th><th>Segment</th><th>Priority</th><th>Status</th><th>Note</th></tr></thead>
+          <tbody>
+            {% for tid,t in tasks.items() %}
+            {% set w = workers.get(t.worker_id, {}) %}
+            <tr>
+              <td style="font-family:monospace;font-size:.78rem;color:var(--muted)">{{ tid }}</td>
+              <td style="font-weight:600;">{{ w.get('name','Unknown') }}</td>
+              <td style="font-family:monospace;color:var(--accent);font-size:.82rem;">{{ t.segment_id }}</td>
+              <td>
+                {% if t.priority=='Critical' %}<span class="badge-danger">{{ t.priority }}</span>
+                {% elif t.priority=='High' %}<span class="badge-ok">{{ t.priority }}</span>
+                {% else %}<span style="color:var(--muted);font-size:.78rem;">{{ t.priority }}</span>{% endif %}
+              </td>
+              <td>
+                {% if t.status=='Completed' %}<span class="badge-complete"><i class="fas fa-check me-1"></i>Completed</span>
+                {% elif t.status=='In Progress' %}<span class="badge-progress"><i class="fas fa-spinner me-1"></i>In Progress</span>
+                {% else %}<span class="badge-pending"><i class="fas fa-clock me-1"></i>Pending</span>{% endif %}
+              </td>
+              <td style="font-size:.78rem;color:var(--muted)">{{ t.note or '—' }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center py-4" style="color:var(--muted)">No tasks assigned yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

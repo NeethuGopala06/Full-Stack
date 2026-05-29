@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Worker Portal – Rail Guardian{% endblock %}
+{% block content %}
+<div class="page-header mt-3">
+  <h4><i class="fas fa-hard-hat me-2" style="color:#16a34a"></i>Worker Portal</h4>
+  <p>Welcome, <strong>{{ session.get('name') }}</strong> · Your assigned maintenance tasks</p>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-4">
+    <div class="card-white d-flex align-items-center gap-3">
+      <div class="stat-icon ic-purple"><i class="fas fa-tasks"></i></div>
+      <div><div class="stat-val" style="color:#9333ea">{{ tasks|length }}</div><div class="stat-lbl">Total Tasks</div></div>
+    </div>
+  </div>
+  <div class="col-4">
+    <div class="card-white d-flex align-items-center gap-3">
+      <div class="stat-icon ic-amber"><i class="fas fa-clock"></i></div>
+      <div><div class="stat-val" style="color:#d97706">{{ pending }}</div><div class="stat-lbl">Pending</div></div>
+    </div>
+  </div>
+  <div class="col-4">
+    <div class="card-white d-flex align-items-center gap-3">
+      <div class="stat-icon ic-green"><i class="fas fa-check-double"></i></div>
+      <div><div class="stat-val" style="color:#16a34a">{{ completed }}</div><div class="stat-lbl">Completed</div></div>
+    </div>
+  </div>
+</div>
+
+{% if tasks %}
+<div class="card-white">
+  <div class="section-title"><i class="fas fa-list me-1"></i>My Tasks</div>
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead>
+        <tr><th>Task ID</th><th>Track #</th><th>Fault Type</th><th>Priority</th><th>Assigned</th><th>Status</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        {% for t in tasks %}
+        <tr>
+          <td style="color:#6b7280;font-size:0.78rem">{{ t.id }}</td>
+          <td style="color:#3b5bdb;font-weight:700">#{{ t.segment_id }}</td>
+          <td>{{ t.fault_type if t.fault_type else '—' }}</td>
+          <td>
+            <span style="border-radius:20px;padding:3px 10px;font-size:0.72rem;font-weight:600;
+              background:{% if t.priority=='High' %}#fee2e2{% elif t.priority=='Medium' %}#fef3c7{% else %}#dcfce7{% endif %};
+              color:{% if t.priority=='High' %}#dc2626{% elif t.priority=='Medium' %}#d97706{% else %}#16a34a{% endif %}">
+              {{ t.priority }}
+            </span>
+          </td>
+          <td style="font-size:0.78rem;color:#6b7280">{{ t.assigned_at }}</td>
+          <td>
+            {% if t.status=='Pending' %}<span class="badge-pending"><i class="fas fa-clock me-1"></i>Pending</span>
+            {% elif t.status=='In Progress' %}<span class="badge-progress"><i class="fas fa-spinner me-1"></i>In Progress</span>
+            {% else %}<span class="badge-complete"><i class="fas fa-check me-1"></i>Completed</span>{% endif %}
+          </td>
+          <td>
+            {% if t.status=='Pending' %}
+              <form method="POST" action="/worker/task/{{ t.id }}/start" style="display:inline">
+                <button type="submit" class="btn btn-accent btn-sm text-white" style="font-size:0.75rem">
+                  <i class="fas fa-play me-1"></i>Start
+                </button>
+              </form>
+            {% elif t.status=='In Progress' %}
+              <form method="POST" action="/worker/task/{{ t.id }}/complete" style="display:inline"
+                onsubmit="return confirm('Mark task as completed?')">
+                <button type="submit" class="btn btn-success btn-sm" style="font-size:0.75rem;border-radius:8px">
+                  <i class="fas fa-check me-1"></i>Complete
+                </button>
+              </form>
+            {% else %}
+              <span style="color:#16a34a;font-size:0.78rem">
+                <i class="fas fa-check-circle me-1"></i>Done · {{ t.completed_at or '' }}
+              </span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card-white text-center py-5">
+  <i class="fas fa-clipboard-check" style="font-size:3rem;color:#d1d5db;display:block;margin-bottom:1rem"></i>
+  <div style="color:#16a34a;font-weight:700;font-size:1rem">No tasks assigned yet!</div>
+  <div style="color:#6b7280;font-size:0.82rem;margin-top:4px">Your admin will assign maintenance tasks here.</div>
+</div>
+{% endif %}
+{% endblock %}

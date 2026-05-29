@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Danger Tracks – Rail Guardian{% endblock %}
+{% block content %}
+<div class="page-header mt-3">
+  <h4><i class="fas fa-exclamation-triangle me-2" style="color:#dc2626"></i>Danger Tracks</h4>
+  <p>{{ danger_tracks|length }} tracks require immediate attention · Assign workers to repair</p>
+</div>
+
+{% if danger_tracks %}
+<div class="card-white">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="section-title mb-0"><i class="fas fa-list me-1"></i>Dangerous Segments</div>
+    <input type="text" id="srch" placeholder="🔍 Search..."
+      style="background:#f9fafb;border:1.5px solid #e5e7eb;border-radius:9px;padding:5px 12px;font-size:0.82rem;width:200px;outline:none"/>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover" id="tbl">
+      <thead>
+        <tr><th>Track ID</th><th>Timestamp</th><th>Fault Type</th><th>X RMS</th><th>Y RMS</th><th>Condition</th><th>Assign</th></tr>
+      </thead>
+      <tbody>
+        {% for r in danger_tracks %}
+        <tr>
+          <td style="color:#6b7280">#{{ r.get('track_id', r.get('segment_id', 'N/A')) }}</td>
+          <td style="font-size:0.78rem">{{ r.timestamp }}</td>
+          <td><span class="badge-danger">{{ r.fault_type }}</span></td>
+          <td>{{ r.get('x_rms', 'N/A') }}</td>
+          <td>{{ r.get('y_rms', 'N/A') }}</td>
+          <td><span class="badge-danger"><i class="fas fa-times me-1"></i>Danger</span></td>
+          <td>
+            {% if workers %}
+            <button class="btn btn-accent btn-sm text-white" onclick='openAssign({{ r.get("track_id", r.get("segment_id"))|tojson }})'>
+              <i class="fas fa-user-plus me-1"></i>Assign
+            </button>
+            {% else %}
+            <span style="color:#9ca3af;font-size:0.75rem">Add workers first</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card-white text-center py-5">
+  <i class="fas fa-check-circle" style="font-size:3rem;color:#16a34a"></i>
+  <div style="color:#16a34a;font-weight:700;font-size:1.1rem;margin-top:1rem">All Clear!</div>
+  <div style="color:#6b7280;font-size:0.85rem">No danger tracks detected.</div>
+</div>
+{% endif %}
+
+<div class="modal fade" id="assignModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:14px;border:1px solid #e5e7eb">
+      <div class="modal-header" style="border-color:#e5e7eb">
+        <h6 class="modal-title" style="color:#111"><i class="fas fa-user-plus me-2" style="color:#3b5bdb"></i>Assign Repair Task</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{{ url_for('admin_assign') }}">
+        <div class="modal-body">
+          <input type="hidden" name="segment_id" id="modal_track_id"/>
+          <div class="mb-3">
+            <label class="form-label">Track ID</label>
+            <div id="modal_track_display" style="color:#3b5bdb;font-weight:700;font-size:1rem"></div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Assign To Worker</label>
+            <select name="worker_id" class="form-select" required>
+              <option value="">Select worker...</option>
+              {% for w in workers %}
+              <option value="{{ w.id }}">{{ w.name }} ({{ w.email }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Priority</label>
+            <select name="priority" class="form-select">
+              <option value="High">🔴 High</option>
+              <option value="Medium" selected>🟡 Medium</option>
+              <option value="Low">🟢 Low</option>
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Notes (optional)</label>
+            <textarea name="note" class="form-control" rows="2" placeholder="Additional instructions..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer" style="border-color:#e5e7eb">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-accent btn-sm text-white"><i class="fas fa-check me-1"></i>Assign Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function openAssign(tid) {
+  document.getElementById('modal_track_id').value = tid;
+  document.getElementById('modal_track_display').textContent = '#' + tid;
+  new bootstrap.Modal(document.getElementById('assignModal')).show();
+}
+document.getElementById('srch').addEventListener('input', function(){
+  const q = this.value.toLowerCase();
+  document.querySelectorAll('#tbl tbody tr').forEach(r => {
+    r.style.display = r.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+});
+</script>
+{% endblock %}

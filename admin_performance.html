@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard – Rail Guardian{% endblock %}
+{% block content %}
+<div class="page-header mt-3">
+  <h4><i class="fas fa-tachometer-alt me-2" style="color:#9333ea"></i>Admin Dashboard</h4>
+  <p>Welcome, <strong>{{ session.get('name') }}</strong> · Full system overview</p>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-2">
+    <div class="card-white d-flex align-items-center gap-3">
+      <div class="stat-icon ic-blue"><i class="fas fa-database"></i></div>
+      <div><div class="stat-val">{{ stats.total }}</div><div class="stat-lbl">Total Tracks</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="card-white d-flex align-items-center gap-3">
+      <div class="stat-icon ic-green"><i class="fas fa-check-circle"></i></div>
+      <div><div class="stat-val" style="color:#16a34a">{{ stats.good }}</div><div class="stat-lbl">Good</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="card-white d-flex align-items-center gap-3">
+      <div class="stat-icon ic-amber"><i class="fas fa-exclamation-circle"></i></div>
+      <div><div class="stat-val" style="color:#d97706">{{ stats.ok }}</div><div class="stat-lbl">OK</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="card-white d-flex align-items-center gap-3">
+      <div class="stat-icon ic-red"><i class="fas fa-times-circle"></i></div>
+      <div><div class="stat-val" style="color:#dc2626">{{ stats.danger }}</div><div class="stat-lbl">Danger</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="card-white d-flex align-items-center gap-3">
+      <div class="stat-icon ic-purple"><i class="fas fa-tasks"></i></div>
+      <div><div class="stat-val" style="color:#9333ea">{{ task_stats.total }}</div><div class="stat-lbl">Total Tasks</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="card-white d-flex align-items-center gap-3">
+      <div class="stat-icon ic-green"><i class="fas fa-check-double"></i></div>
+      <div><div class="stat-val" style="color:#16a34a">{{ task_stats.completed }}</div><div class="stat-lbl">Completed</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <a href="/admin/danger" style="text-decoration:none">
+      <div class="card-white h-100" style="border-left:4px solid #dc2626;cursor:pointer">
+        <div style="color:#dc2626;font-size:1.4rem;margin-bottom:.5rem"><i class="fas fa-exclamation-triangle"></i></div>
+        <div style="font-weight:700;color:#111">Danger Tracks</div>
+        <div style="color:#6b7280;font-size:0.8rem">View & assign repair tasks</div>
+        <div style="color:#dc2626;font-size:1.6rem;font-weight:800;margin-top:.5rem">{{ stats.danger }}</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-4">
+    <a href="/admin/workers" style="text-decoration:none">
+      <div class="card-white h-100" style="border-left:4px solid #3b5bdb;cursor:pointer">
+        <div style="color:#3b5bdb;font-size:1.4rem;margin-bottom:.5rem"><i class="fas fa-users"></i></div>
+        <div style="font-weight:700;color:#111">Manage Workers</div>
+        <div style="color:#6b7280;font-size:0.8rem">Add, edit, delete worker accounts</div>
+        <div style="color:#3b5bdb;font-size:1.2rem;font-weight:800;margin-top:.5rem">→ Manage</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-4">
+    <a href="/admin/performance" style="text-decoration:none">
+      <div class="card-white h-100" style="border-left:4px solid #9333ea;cursor:pointer">
+        <div style="color:#9333ea;font-size:1.4rem;margin-bottom:.5rem"><i class="fas fa-chart-bar"></i></div>
+        <div style="font-weight:700;color:#111">Worker Performance</div>
+        <div style="color:#6b7280;font-size:0.8rem">Tasks completed per worker</div>
+        <div style="color:#9333ea;font-size:1.2rem;font-weight:800;margin-top:.5rem">→ View</div>
+      </div>
+    </a>
+  </div>
+</div>
+
+<div class="card-white">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="section-title mb-0"><i class="fas fa-fire me-1" style="color:#dc2626"></i>Danger Tracks (Preview)</div>
+    <a href="/admin/danger" class="btn btn-accent btn-sm text-white">View All →</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead><tr><th>Track ID</th><th>Timestamp</th><th>Fault Type</th><th>Condition</th></tr></thead>
+      <tbody>
+        {% for r in danger_preview %}
+        <tr>
+          <td style="color:#6b7280">#{{ r.track_id }}</td>
+          <td style="font-size:0.78rem">{{ r.timestamp }}</td>
+          <td>{{ r.fault_type }}</td>
+          <td><span class="badge-danger"><i class="fas fa-times me-1"></i>Danger</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
